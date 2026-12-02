@@ -13,10 +13,24 @@ tagged and referenced)
 ## 0. Situational Awareness (Required Context)
 
 - **Universal Red Lines (excerpt)**:
-  - **No Pushes to Main:** Agents may commit and push to non-`main` feature
-    branches and open pull requests. Agents must never push to `main` or the
-    default branch, never force-push to someone else's branch, never merge,
-    never create tags, and never sync or apply via Argo CD.
+  - **No Pushes to Main:** This red line binds an agent acting on a chat or
+    coding request (for example a Cursor or Grok Bot session). It is scoped by
+    that mode, not by the login or identity the agent runs under. Such an agent
+    may commit and push to non-`main` feature branches and open pull requests.
+    It must never push to `main` or the default branch, never push or force-push
+    to `unstable`, never force-push to someone else's branch, never merge, and
+    never sync or apply via Argo CD. Git tags and releases remain prohibited
+    except for the Unstable Prerelease Publication exception under all of its
+    conditions and checked-in CI publication that an authorized merge or a
+    requested push triggers ([Constitution Non-Delegable
+    Boundaries](https://github.com/Jetscale-AI/Governance/blob/main/AGENTS.md#L158-L172);
+    [branch-protection
+    protocol](https://github.com/Jetscale-AI/Governance/blob/main/.agents/codex/protocols/branch-protection.md#L99-L114)).
+    Checked-in CI automation is not an agent acting on a request and is not
+    bound by this red line. That covers the release publication (version commit
+    and tag) that follows a human merge and the unstable deploy, including its
+    resets of `unstable`. Agents must not interfere with or race that
+    automation.
   - **No Secrets:** Agents must never output, log, or persist secrets/keys.
   - **No Impersonation:** Agents must clearly identify work as
     machine-generated.
