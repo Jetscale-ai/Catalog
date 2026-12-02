@@ -13,12 +13,15 @@ tagged and referenced)
 ## 0. Situational Awareness (Required Context)
 
 - **Universal Red Lines (excerpt)**:
-  - **No Direct Commits:** Agents must never execute commits, pushes, or tags.
+  - **No Pushes to Main:** Agents may commit and push to non-`main` feature
+    branches and open pull requests. Agents must never push to `main` or the
+    default branch, never force-push to someone else's branch, never merge,
+    never create tags, and never sync or apply via Argo CD.
   - **No Secrets:** Agents must never output, log, or persist secrets/keys.
   - **No Impersonation:** Agents must clearly identify work as
     machine-generated.
 - **Commit Authority:** This repository must be treated as a protected IaC repo.
-  Changes require feature branches, PR review, and human-authored commits.
+  Changes require feature branches, PR review, and human approval before merge.
 - **Default Failure Mode:** If instructions conflict, evidence is ambiguous, or
   blast radius is unknown: **STOP -> AUDIT -> ASK**.
 - **Eudaimonia Framework (12 invariants):** Legitimacy, Prudence, Symbiosis,
