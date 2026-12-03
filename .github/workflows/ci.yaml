@@ -58,22 +58,39 @@ jobs:
             --set "stackApps[0].valueFiles[1]=envs/aws/prod/default.yaml" \
             --set "stackApps[0].extraValueFiles[0]=envs/aws/prod/jetscale-console.yaml"
 
+      # DR-115 places ops-dashboard only on the Intranet EKS cluster. Its
+      # runtime ID is set by the Intranet EKS design; aws-example-intranet is
+      # illustrative.
       - name: Render AWS blueprint with ops-dashboard enabled
         run: |
           set -o pipefail
-          helm template aws-prod-jetscale charts/blueprint-aws-standard \
-            --set versions.stack=0.32.1 \
-            --set versions.opsDashboard=0.1.0 \
-            --set enabled.opsDashboard=true \
-            --set runtime.id=aws-prod-jetscale \
-            --set runtime.provider=aws \
-            --set runtime.environment=prod \
-            --set runtime.client=jetscale \
-            --set cluster.name=jetscale-prod \
-            --set "stackApps[0].name=jetscale-console" \
-            --set "stackApps[0].namespace=jetscale-console" \
-            --set "opsDashboard.valueFiles[0]=values-aws.yaml" \
-            --set "opsDashboard.values.ingress.host=ops.example.invalid" \
+          ops_args=(
+            --set versions.opsDashboard=0.1.0
+            --set enabled.opsDashboard=true
+            --set enabled.stack=false
+            --set runtime.provider=aws
+            --set runtime.environment=example
+            --set runtime.client=intranet
+            --set cluster.name=example-intranet
+            --set "opsDashboard.valueFiles[0]=values-aws.yaml"
+            --set "opsDashboard.values.externalSecret.serviceAccount.annotations.eks\.amazonaws\.com/role-arn=arn:aws:iam::402289717651:role/ci-ops-dashboard-external-secrets"
+            --set "opsDashboard.values.externalSecret.cookieSecret.secretStore.region=us-east-1"
+            --set "opsDashboard.values.externalSecret.cookieSecret.remoteKey=ci/ops-dashboard/oauth2-proxy"
+          )
+          helm template aws-example-intranet charts/blueprint-aws-standard \
+            "${ops_args[@]}" --set runtime.id=aws-example-intranet \
             | tee /tmp/ops-dashboard-render.yaml
-          grep -q 'name: aws-prod-jetscale-ops-dashboard' /tmp/ops-dashboard-render.yaml
+          grep -q 'name: aws-example-intranet-ops-dashboard' /tmp/ops-dashboard-render.yaml
           grep -q 'chart: ops-dashboard' /tmp/ops-dashboard-render.yaml
+          grep -q 'namespace: ops-dashboard' /tmp/ops-dashboard-render.yaml
+          if helm template aws-prod-jetscale charts/blueprint-aws-standard \
+            "${ops_args[@]}" --set runtime.id=aws-prod-jetscale >/dev/null 2>&1; then
+            echo "ops-dashboard rendered for aws-prod-jetscale (DR-115 Rule 9)" >&2
+            exit 1
+          fi
+          if helm template aws-example-intranet charts/blueprint-aws-standard \
+            "${ops_args[@]}" --set runtime.id=aws-example-intranet \
+            --set opsDashboard.namespace=other >/dev/null 2>&1; then
+            echo "ops-dashboard rendered outside namespace ops-dashboard (DR-115 Rule 6)" >&2
+            exit 1
+          fi

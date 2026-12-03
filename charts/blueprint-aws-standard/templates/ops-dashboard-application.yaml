@@ -3,6 +3,12 @@
 {{- $opsDashboardValues := $opsDashboard.values | default dict }}
 {{- $opsDashboardValueFiles := $opsDashboard.valueFiles | default list }}
 {{- if and ($root.Values.enabled.opsDashboard | default false) $root.Values.versions.opsDashboard }}
+{{- if eq $root.Values.runtime.id "aws-prod-jetscale" }}
+{{- fail "ops-dashboard must not be enabled on aws-prod-jetscale; DR-115 places it only on the Intranet EKS cluster (Rules 1 and 9)" }}
+{{- end }}
+{{- if ne ($opsDashboard.namespace | default "ops-dashboard") "ops-dashboard" }}
+{{- fail "opsDashboard.namespace must be ops-dashboard; the IRSA trust for service account ops-dashboard-external-secrets is bound to it (DR-115 Rule 6)" }}
+{{- end }}
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

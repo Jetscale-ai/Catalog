@@ -134,21 +134,28 @@ Catalog does not own live version pins for workloads.
 - the reusable contract is `1..n` stack apps, optional cluster-wide
   observability, and an optional `ops-dashboard` platform app
 
-Fleet enables `ops-dashboard` with:
+`ops-dashboard` runs only on the Intranet EKS cluster's runtime, never on
+`aws-prod-jetscale`
+([DR-115](https://github.com/Jetscale-ai/Governance/blob/main/docs/decisions/DR-115-INFRA-ops-dashboard-placement-and-access.md)
+Rules 1, 8 and 9). That cluster needs its Fleet path and `global-argocd` root
+app before the dashboard syncs there. Fleet enables `ops-dashboard` with:
 
 - `enabled.opsDashboard: true`
 - `versions.opsDashboard`: released `ops-dashboard` chart version
-- `opsDashboard.namespace`, `opsDashboard.releaseName`, and
-  `opsDashboard.createNamespace`
-- optional `opsDashboard.valueFiles` (paths inside the OCI chart)
-- optional `opsDashboard.values` for non-secret Homepage and oauth2-proxy
-  settings
+- `opsDashboard.releaseName` and `opsDashboard.createNamespace`;
+  `opsDashboard.namespace` stays `ops-dashboard`, the namespace the IRSA trust
+  is bound to (Rule 6)
+- optional `opsDashboard.valueFiles` (paths inside the OCI chart, for example
+  `values-aws.yaml`)
+- optional `opsDashboard.values` for non-secret settings: the IRSA role ARN,
+  the cookie-secret container and region, and the Intranet ACM certificate ARN
 
 Catalog owns the chart source (`repositories.opsDashboard.repoURL` =
 `ghcr.io/jetscale-ai/charts`, chart `ops-dashboard`). The child Application
 name is `<runtime.id>-ops-dashboard`. Both the enable flag and a non-empty
 version are required; otherwise the blueprint renders no ops-dashboard
-Application. `global-argocd` consumes that behavior only after it pins a
+Application. The render fails for `runtime.id: aws-prod-jetscale` or another
+namespace. `global-argocd` consumes that behavior only after it pins a
 released Catalog chart that contains this template.
 
 When Fleet provides inline overrides, Catalog applies this value precedence:
