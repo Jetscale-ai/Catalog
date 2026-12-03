@@ -13,24 +13,23 @@ tagged and referenced)
 ## 0. Situational Awareness (Required Context)
 
 - **Universal Red Lines (excerpt)**:
-  - **No Pushes to Main:** This red line binds an agent acting on a chat or
-    coding request (for example a Cursor or Grok Bot session). It is scoped by
-    that mode, not by the login or identity the agent runs under. Such an agent
-    may commit and push to non-`main` feature branches and open pull requests.
-    It must never push to `main` or the default branch, never push or force-push
-    to `unstable`, never force-push to someone else's branch, never merge, and
-    never sync or apply via Argo CD. Git tags and releases remain prohibited
-    except for the Unstable Prerelease Publication exception under all of its
-    conditions and checked-in CI publication that an authorized merge or a
-    requested push triggers ([Constitution Non-Delegable
-    Boundaries](https://github.com/Jetscale-AI/Governance/blob/main/AGENTS.md#L158-L172);
-    [branch-protection
-    protocol](https://github.com/Jetscale-AI/Governance/blob/main/.agents/codex/protocols/branch-protection.md#L99-L114)).
-    Checked-in CI automation is not an agent acting on a request and is not
-    bound by this red line. That covers the release publication (version commit
-    and tag) that follows a human merge and the unstable deploy, including its
-    resets of `unstable`. Agents must not interfere with or race that
-    automation.
+  - **No Pushes to Main:** An agent acting on a chat or coding request (for
+    example a Cursor or Grok Bot session) commits or pushes only when the person
+    driving that session explicitly asks for that action, such as "commit and
+    push". Writing, fixing, saving or finishing work is not that request, and
+    neither is a label, a branch name or the absence of a human ([Requested
+    commits and default-branch
+    delivery](https://github.com/Jetscale-AI/Governance/blob/main/AGENTS.md#requested-commits-and-default-branch-delivery);
+    [branch-protection protocol, Mode-Aware
+    Authority](https://github.com/Jetscale-AI/Governance/blob/main/.agents/codex/protocols/branch-protection.md#mode-aware-authority)).
+    When asked, it may push to a non-`main` feature branch and open a pull
+    request. It never pushes to `main` or the default branch, never
+    force-pushes, never merges, never creates tags or releases, and never syncs
+    or applies via Argo CD. Automation that runs after a human merge to `main`
+    is not an agent acting on a request, and agents must not interfere with or
+    race it. A merge to `main` runs `release.yaml`, which publishes the chart
+    and pushes the version commit and tag. That is automation, not an agent.
+    Agents do not edit or dispatch it unless explicitly asked.
   - **No Secrets:** Agents must never output, log, or persist secrets/keys.
   - **No Impersonation:** Agents must clearly identify work as
     machine-generated.
