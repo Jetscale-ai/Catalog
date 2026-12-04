@@ -1,0 +1,55 @@
+{{- $root := . }}
+{{- $grafanaMcp := .Values.grafanaMcp | default dict }}
+{{- $grafanaMcpValues := $grafanaMcp.values | default dict }}
+{{- $grafanaMcpValueFiles := $grafanaMcp.valueFiles | default list }}
+{{- if and ($root.Values.enabled.grafanaMcp | default false) $root.Values.versions.grafanaMcp }}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ include "blueprint.fullname" $root }}-grafana-mcp
+  namespace: {{ $root.Values.argocd.namespace }}
+  labels:
+    {{- include "blueprint.argoLabels" $root | nindent 4 }}
+    app.kubernetes.io/name: {{ printf "%s-grafana-mcp" (include "blueprint.fullname" $root) | quote }}
+    jetscale.ai/runtime-role: "platform"
+    jetscale.ai/platform-app: "grafana-mcp"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: {{ $root.Values.argocd.project }}
+  source:
+    repoURL: {{ $root.Values.repositories.grafanaMcp.repoURL }}
+    chart: {{ $root.Values.repositories.grafanaMcp.chart }}
+    targetRevision: {{ $root.Values.versions.grafanaMcp }}
+    helm:
+      releaseName: {{ $grafanaMcp.releaseName | default "grafana-mcp" }}
+      {{- if gt (len $grafanaMcpValueFiles) 0 }}
+      valueFiles:
+        {{- range $grafanaMcpValueFiles }}
+        - {{ . }}
+        {{- end }}
+      {{- end }}
+      {{- if gt (len $grafanaMcpValues) 0 }}
+      values: |
+{{ toYaml $grafanaMcpValues | indent 8 }}
+      {{- end }}
+  destination:
+    server: {{ $root.Values.cluster.server }}
+    namespace: {{ $grafanaMcp.namespace | default "observability" }}
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      # The default namespace is owned by the observability Application, so this
+      # app neither creates it nor labels it.
+      - CreateNamespace={{ $grafanaMcp.createNamespace | default false }}
+      - ServerSideApply=true
+      - ServerSideDiff=true
+    retry:
+      limit: 3
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 3m
+{{- end }}

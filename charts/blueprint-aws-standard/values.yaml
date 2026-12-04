@@ -10,10 +10,18 @@ argocd:
 # Versions (injected by ../fleet — no defaults; must be pinned)
 versions:
   stack: ""
+  # Observability OCI chart `grafana-mcp` (read-only Grafana MCP server).
+  # Empty disables the child app even when enabled.grafanaMcp is true.
+  grafanaMcp: ""
   observability: ""
 
 # Repository configuration
 repositories:
+  grafanaMcp:
+    # Same GHCR registry as observability-core; the upstream HTTPS chart repo is
+    # not an allowed AppProject source, so the Observability wrapper is used.
+    repoURL: ghcr.io/jetscale-ai/charts
+    chart: grafana-mcp
   stack:
     # Argo Helm OCI sources point at the published repo base; chart name stays separate.
     repoURL: ghcr.io/jetscale-ai/charts
@@ -59,6 +67,19 @@ stack:
 # or feature toggles.
 stackApps: []
 
+# Optional platform app, installed into the observability namespace next to
+# Grafana. Fleet enables it per runtime and owns the version pin, host and
+# non-secret Helm overrides. Do not put tokens in `values`; credentials come
+# from an ExternalSecret that the chart renders from a Fleet-supplied key.
+grafanaMcp:
+  namespace: observability
+  releaseName: grafana-mcp
+  # The namespace belongs to the observability Application.
+  createNamespace: false
+  valueFiles:
+    - values-aws.yaml
+  values: {}
+
 observability:
   namespace: observability
   releaseName: observability
@@ -68,4 +89,5 @@ observability:
 # Application enablement flags
 enabled:
   stack: true
+  grafanaMcp: false
   observability: false
