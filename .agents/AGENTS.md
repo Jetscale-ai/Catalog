@@ -61,7 +61,7 @@ helm package charts/blueprint-azure-standard
 - **Lint evidence:** `helm lint` must pass with no errors for all modified
   charts.
 - **Traceability:** material changes must include an `audit_log:` section in the
-  human-authored commit message (`.agents/codex/protocols/audit-trail.md`).
+  commit message (`.agents/codex/protocols/audit-trail.md`).
 - **Linkage:** blueprint changes should cite the Fleet entry or sibling-repo
   contract that motivates the change.
 

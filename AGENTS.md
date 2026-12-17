@@ -13,12 +13,28 @@ tagged and referenced)
 ## 0. Situational Awareness (Required Context)
 
 - **Universal Red Lines (excerpt)**:
-  - **No Direct Commits:** Agents must never execute commits, pushes, or tags.
+  - **No Pushes to Main:** An agent acting on a chat or coding request (for
+    example a Cursor or Grok Bot session) commits or pushes only when the person
+    driving that session explicitly asks for that action, such as "commit and
+    push". Writing, fixing, saving or finishing work is not that request, and
+    neither is a label, a branch name or the absence of a human ([Requested
+    commits and default-branch
+    delivery](https://github.com/Jetscale-AI/Governance/blob/main/AGENTS.md#requested-commits-and-default-branch-delivery);
+    [branch-protection protocol, Mode-Aware
+    Authority](https://github.com/Jetscale-AI/Governance/blob/main/.agents/codex/protocols/branch-protection.md#mode-aware-authority)).
+    When asked, it may push to a non-`main` feature branch and open a pull
+    request. It never pushes to `main` or the default branch, never
+    force-pushes, never merges, never creates tags or releases, and never syncs
+    or applies via Argo CD. Automation that runs after a human merge to `main`
+    is not an agent acting on a request, and agents must not interfere with or
+    race it. A merge to `main` runs `release.yaml`, which publishes the chart
+    and pushes the version commit and tag. That is automation, not an agent.
+    Agents do not edit or dispatch it unless explicitly asked.
   - **No Secrets:** Agents must never output, log, or persist secrets/keys.
   - **No Impersonation:** Agents must clearly identify work as
     machine-generated.
 - **Commit Authority:** This repository must be treated as a protected IaC repo.
-  Changes require feature branches, PR review, and human-authored commits.
+  Changes require feature branches, PR review, and human approval before merge.
 - **Default Failure Mode:** If instructions conflict, evidence is ambiguous, or
   blast radius is unknown: **STOP -> AUDIT -> ASK**.
 - **Eudaimonia Framework (12 invariants):** Legitimacy, Prudence, Symbiosis,
