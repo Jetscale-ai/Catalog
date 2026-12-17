@@ -11,6 +11,9 @@ argocd:
 versions:
   stack: ""
   observability: ""
+  # Observability OCI chart `ops-dashboard` (Homepage + oauth2-proxy).
+  # Empty disables the child app even when enabled.opsDashboard is true.
+  opsDashboard: ""
 
 # Repository configuration
 repositories:
@@ -24,6 +27,11 @@ repositories:
   observability:
     repoURL: ghcr.io/jetscale-ai/charts
     chart: observability-core
+  # Same GHCR registry as observability-core. Chart name stays separate so
+  # ArgoCD Helm OCI sources point at the published repo base.
+  opsDashboard:
+    repoURL: ghcr.io/jetscale-ai/charts
+    chart: ops-dashboard
 
 # Cluster identity (injected by ../fleet)
 cluster:
@@ -65,7 +73,24 @@ observability:
   createNamespace: true
   values: {}
 
+# Optional platform app. DR-115 places it only on the Intranet EKS cluster's
+# runtime and never on aws-prod-jetscale:
+# https://github.com/Jetscale-ai/Governance/blob/main/docs/decisions/DR-115-INFRA-ops-dashboard-placement-and-access.md
+# Catalog owns the chart source; Fleet owns the version pin and non-secret Helm
+# overrides (IRSA role ARN, cookie-secret container, certificate ARN). Do not
+# put tokens, client secrets, or cookie secrets in `values`.
+opsDashboard:
+  # Fixed by DR-115 Rule 6: the IRSA trust is bound to this namespace.
+  namespace: ops-dashboard
+  releaseName: ops-dashboard
+  createNamespace: true
+  # Optional value files packaged inside the ops-dashboard OCI chart, for
+  # example values-aws.yaml (Intranet EKS overlay).
+  valueFiles: []
+  values: {}
+
 # Application enablement flags
 enabled:
   stack: true
   observability: false
+  opsDashboard: false
