@@ -46,25 +46,40 @@ jobs:
       - name: Render AWS blueprint with grafana-mcp enabled
         run: |
           set -o pipefail
+          grafana_mcp_args=(
+            --set versions.stack=0.32.1
+            --set versions.grafanaMcp=0.1.0
+            --set enabled.grafanaMcp=true
+            --set runtime.id=aws-prod-jetscale
+            --set runtime.provider=aws
+            --set runtime.environment=prod
+            --set runtime.client=jetscale
+            --set cluster.name=jetscale-prod
+            --set "stackApps[0].name=jetscale-console"
+            --set "stackApps[0].namespace=jetscale-console"
+          )
           helm template aws-prod-jetscale charts/blueprint-aws-standard \
-            --set versions.stack=0.32.1 \
-            --set versions.grafanaMcp=0.1.0 \
-            --set enabled.grafanaMcp=true \
-            --set runtime.id=aws-prod-jetscale \
-            --set runtime.provider=aws \
-            --set runtime.environment=prod \
-            --set runtime.client=jetscale \
-            --set cluster.name=jetscale-prod \
-            --set "stackApps[0].name=jetscale-console" \
-            --set "stackApps[0].namespace=jetscale-console" \
+            "${grafana_mcp_args[@]}" \
             --set "grafanaMcp.values.externalSecret.remoteKey=ci/grafana-mcp" \
             | tee /tmp/grafana-mcp-render.yaml
           grep -q 'name: aws-prod-jetscale-grafana-mcp' /tmp/grafana-mcp-render.yaml
           grep -q 'chart: grafana-mcp' /tmp/grafana-mcp-render.yaml
+          grep -q 'namespace: observability' /tmp/grafana-mcp-render.yaml
+          grep -q 'valueFiles:' /tmp/grafana-mcp-render.yaml
+          grep -q -- '- values-aws.yaml' /tmp/grafana-mcp-render.yaml
+          grep -q 'values: |' /tmp/grafana-mcp-render.yaml
+          grep -q 'externalSecret:' /tmp/grafana-mcp-render.yaml
+          grep -q 'remoteKey: ci/grafana-mcp' /tmp/grafana-mcp-render.yaml
           grep -q 'CreateNamespace=false' /tmp/grafana-mcp-render.yaml
+          if helm template aws-prod-jetscale charts/blueprint-aws-standard \
+            "${grafana_mcp_args[@]}" >/dev/null 2>&1; then
+            echo "grafana-mcp rendered without grafanaMcp.values.externalSecret.remoteKey" >&2
+            exit 1
+          fi
 
       - name: Render AWS blueprint
         run: |
+          set -o pipefail
           helm template aws-prod-jetscale charts/blueprint-aws-standard \
             --set versions.stack=0.32.1 \
             --set runtime.id=aws-prod-jetscale \
@@ -76,7 +91,10 @@ jobs:
             --set "stackApps[0].namespace=jetscale-console" \
             --set "stackApps[0].valueFiles[0]=envs/aws/aws.yaml" \
             --set "stackApps[0].valueFiles[1]=envs/aws/prod/default.yaml" \
-            --set "stackApps[0].extraValueFiles[0]=envs/aws/prod/jetscale-console.yaml"
+            --set "stackApps[0].extraValueFiles[0]=envs/aws/prod/jetscale-console.yaml" \
+            | tee /tmp/default-render.yaml
+          ! grep -q 'grafana-mcp' /tmp/default-render.yaml
+          test "$(grep -c '^kind: Application$' /tmp/default-render.yaml)" -eq 1
 
       # DR-115 places ops-dashboard only on the Intranet EKS cluster. Its
       # runtime ID is set by the Intranet EKS design; aws-example-intranet is
