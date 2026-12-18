@@ -3,6 +3,11 @@
 {{- $grafanaMcpValues := $grafanaMcp.values | default dict }}
 {{- $grafanaMcpValueFiles := $grafanaMcp.valueFiles | default list }}
 {{- if and ($root.Values.enabled.grafanaMcp | default false) $root.Values.versions.grafanaMcp }}
+{{- $grafanaMcpExternalSecret := $grafanaMcpValues.externalSecret | default dict }}
+{{- $grafanaMcpRemoteKey := $grafanaMcpExternalSecret.remoteKey | default "" | trim }}
+{{- if not $grafanaMcpRemoteKey }}
+{{- fail "grafanaMcp.values.externalSecret.remoteKey must be set when enabled.grafanaMcp is true" }}
+{{- end }}
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
