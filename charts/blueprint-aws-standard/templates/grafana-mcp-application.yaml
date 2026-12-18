@@ -3,11 +3,14 @@
 {{- $grafanaMcpValues := $grafanaMcp.values | default dict }}
 {{- $grafanaMcpValueFiles := $grafanaMcp.valueFiles | default list }}
 {{- if and ($root.Values.enabled.grafanaMcp | default false) $root.Values.versions.grafanaMcp }}
-{{- $grafanaMcpExternalSecret := $grafanaMcpValues.externalSecret | default dict }}
+{{- $grafanaMcpExternalSecret := deepCopy ($grafanaMcpValues.externalSecret | default dict) }}
 {{- $grafanaMcpRemoteKey := $grafanaMcpExternalSecret.remoteKey | default "" | trim }}
 {{- if not $grafanaMcpRemoteKey }}
 {{- fail "grafanaMcp.values.externalSecret.remoteKey must be set when enabled.grafanaMcp is true" }}
 {{- end }}
+{{- $_ := set $grafanaMcpExternalSecret "remoteKey" $grafanaMcpRemoteKey }}
+{{- $renderedGrafanaMcpValues := deepCopy $grafanaMcpValues }}
+{{- $_ := set $renderedGrafanaMcpValues "externalSecret" $grafanaMcpExternalSecret }}
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -34,9 +37,9 @@ spec:
         - {{ . }}
         {{- end }}
       {{- end }}
-      {{- if gt (len $grafanaMcpValues) 0 }}
+      {{- if gt (len $renderedGrafanaMcpValues) 0 }}
       values: |
-{{ toYaml $grafanaMcpValues | indent 8 }}
+{{ toYaml $renderedGrafanaMcpValues | indent 8 }}
       {{- end }}
   destination:
     server: {{ $root.Values.cluster.server }}
