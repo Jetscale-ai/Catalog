@@ -62,20 +62,72 @@ jobs:
             "${grafana_mcp_args[@]}" \
             --set "grafanaMcp.values.externalSecret.remoteKey=ci/grafana-mcp" \
             | tee /tmp/grafana-mcp-render.yaml
-          grep -q 'name: aws-prod-jetscale-grafana-mcp' /tmp/grafana-mcp-render.yaml
-          grep -q 'chart: grafana-mcp' /tmp/grafana-mcp-render.yaml
-          grep -q 'namespace: observability' /tmp/grafana-mcp-render.yaml
-          grep -q 'valueFiles:' /tmp/grafana-mcp-render.yaml
-          grep -q -- '- values-aws.yaml' /tmp/grafana-mcp-render.yaml
-          grep -q 'values: |' /tmp/grafana-mcp-render.yaml
-          grep -q 'externalSecret:' /tmp/grafana-mcp-render.yaml
-          grep -q 'remoteKey: ci/grafana-mcp' /tmp/grafana-mcp-render.yaml
-          grep -q 'CreateNamespace=false' /tmp/grafana-mcp-render.yaml
-          if helm template aws-prod-jetscale charts/blueprint-aws-standard \
-            "${grafana_mcp_args[@]}" >/dev/null 2>&1; then
-            echo "grafana-mcp rendered without grafanaMcp.values.externalSecret.remoteKey" >&2
-            exit 1
-          fi
+          python3 - /tmp/grafana-mcp-render.yaml "ci/grafana-mcp" <<'PY'
+          import sys
+          import yaml
+
+          manifest_path, expected_remote_key = sys.argv[1], sys.argv[2]
+          with open(manifest_path, "r", encoding="utf-8") as fh:
+              docs = [d for d in yaml.safe_load_all(fh) if d]
+
+          apps = [
+              d for d in docs
+              if d.get("kind") == "Application"
+              and d.get("metadata", {}).get("name") == "aws-prod-jetscale-grafana-mcp"
+          ]
+          assert len(apps) == 1, f"expected 1 grafana-mcp Application, got {len(apps)}"
+          app = apps[0]
+
+          source = app["spec"]["source"]
+          assert source["chart"] == "grafana-mcp", source
+          assert app["spec"]["destination"]["namespace"] == "observability", app["spec"]["destination"]
+          assert source["helm"]["valueFiles"] == ["values-aws.yaml"], source["helm"]
+          assert "CreateNamespace=false" in app["spec"]["syncPolicy"]["syncOptions"], app["spec"]["syncPolicy"]
+
+          inline_values = yaml.safe_load(source["helm"]["values"])
+          assert inline_values["externalSecret"]["remoteKey"] == expected_remote_key, inline_values
+          PY
+
+          helm template aws-prod-jetscale charts/blueprint-aws-standard \
+            "${grafana_mcp_args[@]}" \
+            --set "grafanaMcp.values.externalSecret.remoteKey=  ci/grafana-mcp  " \
+            > /tmp/grafana-mcp-padded-render.yaml
+          python3 - /tmp/grafana-mcp-padded-render.yaml "ci/grafana-mcp" <<'PY'
+          import sys
+          import yaml
+
+          manifest_path, expected_remote_key = sys.argv[1], sys.argv[2]
+          with open(manifest_path, "r", encoding="utf-8") as fh:
+              docs = [d for d in yaml.safe_load_all(fh) if d]
+
+          apps = [
+              d for d in docs
+              if d.get("kind") == "Application"
+              and d.get("metadata", {}).get("name") == "aws-prod-jetscale-grafana-mcp"
+          ]
+          assert len(apps) == 1, f"expected 1 grafana-mcp Application, got {len(apps)}"
+          inline_values = yaml.safe_load(apps[0]["spec"]["source"]["helm"]["values"])
+          assert inline_values["externalSecret"]["remoteKey"] == expected_remote_key, inline_values
+          PY
+
+          expected_err="grafanaMcp.values.externalSecret.remoteKey must be set when enabled.grafanaMcp is true"
+          assert_remote_key_rejected() {
+            local case_name="$1"
+            shift
+            local err_output
+            if err_output=$(helm template aws-prod-jetscale charts/blueprint-aws-standard \
+              "${grafana_mcp_args[@]}" "$@" 2>&1 >/dev/null); then
+              echo "grafana-mcp rendered for invalid remoteKey case: ${case_name}" >&2
+              exit 1
+            fi
+            if ! grep -Fq "$expected_err" <<<"$err_output"; then
+              echo "unexpected error for invalid remoteKey case (${case_name}): ${err_output}" >&2
+              exit 1
+            fi
+          }
+          assert_remote_key_rejected "missing"
+          assert_remote_key_rejected "empty" --set "grafanaMcp.values.externalSecret.remoteKey="
+          assert_remote_key_rejected "whitespace-only" --set "grafanaMcp.values.externalSecret.remoteKey=   "
 
       - name: Render AWS blueprint
         run: |
